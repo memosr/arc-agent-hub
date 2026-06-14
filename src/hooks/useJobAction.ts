@@ -25,7 +25,9 @@ export type JobActionKind =
   | "approve"
   | "fund"
   | "submit"
-  | "complete";
+  | "complete"
+  | "reject"
+  | "claimRefund";
 
 export interface UseJobActionResult {
   connected?: `0x${string}`;
@@ -34,6 +36,8 @@ export interface UseJobActionResult {
   fund: () => void;
   submit: (deliverable: string) => void;
   complete: (reason: string) => void;
+  reject: (reason: string) => void;
+  claimRefund: () => void;
   allowance?: bigint;
   needsApproval: boolean;
   isAllowanceLoading: boolean;
@@ -52,8 +56,9 @@ export interface UseJobActionResult {
  * write is reset so `fund` can run with a fresh tx (its success UI is hidden
  * because `isConfirmed` excludes the approve step).
  *
- * reject/claimRefund are intentionally omitted here; add them as sibling
- * callbacks following the same pattern when wiring those flows.
+ * reject/claimRefund share the same single-write lifecycle: reject takes a
+ * bytes32 reason (hashed via toBytes32, like complete) and refunds escrow to
+ * the client; claimRefund lets the client reclaim escrow after expiry.
  */
 export function useJobAction(
   job: Job | undefined,
@@ -163,6 +168,28 @@ export function useJobAction(
     });
   };
 
+  const reject = (reason: string) => {
+    if (!job) return;
+    setLastAction("reject");
+    writeContract({
+      address: agenticCommerce.address,
+      abi: agenticCommerce.abi,
+      functionName: "reject",
+      args: [job.id, toBytes32(reason), EMPTY_PARAMS],
+    });
+  };
+
+  const claimRefund = () => {
+    if (!job) return;
+    setLastAction("claimRefund");
+    writeContract({
+      address: agenticCommerce.address,
+      abi: agenticCommerce.abi,
+      functionName: "claimRefund",
+      args: [job.id],
+    });
+  };
+
   return {
     connected: address,
     setBudget,
@@ -170,6 +197,8 @@ export function useJobAction(
     fund,
     submit,
     complete,
+    reject,
+    claimRefund,
     allowance,
     needsApproval,
     isAllowanceLoading,
