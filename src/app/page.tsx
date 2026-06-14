@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { ConnectButton } from "@/components/wallet/ConnectButton";
 import { NetworkBanner } from "@/components/wallet/NetworkGuard";
 import { RegisterForm } from "@/components/agents/RegisterForm";
@@ -21,6 +22,14 @@ export default function Home() {
             Register and browse{" "}
             <span className="text-text">ERC-8004</span> agents — on-chain
             identity NFTs with on-chain reputation. Step 01: connect a wallet.
+          </p>
+          <p className="mt-3 text-sm">
+            <Link
+              href="/jobs"
+              className="text-accent-bright hover:underline"
+            >
+              Open the ERC-8183 job board →
+            </Link>
           </p>
         </div>
         <div className="shrink-0">
